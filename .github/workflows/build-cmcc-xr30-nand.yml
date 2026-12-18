@@ -8,6 +8,12 @@ on:
         required: false
         default: false
         type: boolean
+  push:
+    branches:
+      - codex/build-cmcc-xr30-nand
+    paths:
+      - '.github/workflows/build-cmcc-xr30-nand.yml'
+      - 'configs/cmcc-xr30-nand.config'
 
 concurrency:
   group: build-cmcc-xr30-nand-${{ github.ref }}
