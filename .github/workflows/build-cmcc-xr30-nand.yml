@@ -112,6 +112,7 @@ jobs:
             'CONFIG_PACKAGE_kmod-mt_wifi=y'
             'CONFIG_PACKAGE_kmod-conninfra=y'
             'CONFIG_PACKAGE_kmod-usb3=y'
+            'CONFIG_PACKAGE_kmod-usb-storage-uas=y'
             'CONFIG_PACKAGE_kmod-warp=y'
             'CONFIG_PACKAGE_kmod-mediatek_hnat=y'
             'CONFIG_PACKAGE_wireless-regdb=y'
