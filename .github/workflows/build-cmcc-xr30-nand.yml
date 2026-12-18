@@ -177,9 +177,9 @@ jobs:
             extension="${file_name##*.}"
 
             if [ "$extension" != "$file_name" ]; then
-              destination_name="${base_name}.${BUILD_DATE}.${extension}"
+              destination_name="${base_name}-${BUILD_DATE}.${extension}"
             else
-              destination_name="${file_name}.${BUILD_DATE}"
+              destination_name="${file_name}-${BUILD_DATE}"
             fi
 
             cp -v "$source_file" "output/${destination_name}"
