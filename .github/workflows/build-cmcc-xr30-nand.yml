@@ -40,6 +40,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set build date
+        id: build-date
+        run: echo "value=$(date +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
       - name: Create cache directories
         run: mkdir -p dl .ccache staging_dir build_dir
 
@@ -162,12 +166,27 @@ jobs:
           fi
 
       - name: Collect firmware files
+        env:
+          BUILD_DATE: ${{ steps.build-date.outputs.value }}
         run: |
           mkdir -p output
-          find bin/targets/mediatek/filogic \
+
+          while IFS= read -r -d '' source_file; do
+            file_name="$(basename "$source_file")"
+            base_name="${file_name%.*}"
+            extension="${file_name##*.}"
+
+            if [ "$extension" != "$file_name" ]; then
+              destination_name="${base_name}.${BUILD_DATE}.${extension}"
+            else
+              destination_name="${file_name}.${BUILD_DATE}"
+            fi
+
+            cp -v "$source_file" "output/${destination_name}"
+          done < <(find bin/targets/mediatek/filogic \
             -maxdepth 1 -type f -name '*cmcc_xr30-nand*' \
             ! -name '*.buildinfo' ! -name '*.manifest' ! -name '*.json' \
-            -exec cp -v {} output/ \;
+            -print0)
 
           test -n "$(find output -maxdepth 1 -type f -print -quit)"
           (cd output && sha256sum -- * > SHA256SUMS)
@@ -176,7 +195,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cmcc-xr30-nand-${{ github.run_number }}
+          name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
           path: output/*
           if-no-files-found: error
           retention-days: 30
@@ -185,8 +204,8 @@ jobs:
         if: inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: cmcc-xr30-nand-${{ github.run_number }}
-          name: CMCC XR30 NAND ${{ github.run_number }}
+          tag_name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
+          name: CMCC XR30 NAND ${{ steps.build-date.outputs.value }} (run ${{ github.run_number }})
           body: |
             Firmware for CMCC XR30 NAND (U-Boot mod), built from `${{ github.sha }}`.
             Verify SHA256SUMS before flashing.
