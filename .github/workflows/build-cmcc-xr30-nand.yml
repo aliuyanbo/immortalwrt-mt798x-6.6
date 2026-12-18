@@ -52,10 +52,11 @@ jobs:
             gettext git libncurses-dev libssl-dev python3-distutils rsync unzip \
             zlib1g-dev file wget curl
 
-      - name: Update and install feeds
+      - name: Update and install required feeds
         run: |
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
+          ./scripts/feeds update packages luci
+          ./scripts/feeds install -p luci luci
+          ./scripts/feeds install -p luci luci-app-ttyd
 
       - name: Prepare XR30 NAND configuration
         run: |
