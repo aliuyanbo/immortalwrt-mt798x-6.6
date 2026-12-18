@@ -1,0 +1,163 @@
+name: Build CMCC XR30 NAND
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: Create a GitHub release with firmware files
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches:
+      - codex/build-cmcc-xr30-nand
+    paths:
+      - '.github/workflows/build-cmcc-xr30-nand.yml'
+      - 'configs/cmcc-xr30-nand.config'
+
+concurrency:
+  group: build-cmcc-xr30-nand-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Shanghai
+
+  DEVICE_CONFIG: configs/cmcc-xr30-nand.config
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build XR30 NAND firmware
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify build configuration
+        run: |
+          test -f "${DEVICE_CONFIG}"
+          grep -Fxq "CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-nand=y" "${DEVICE_CONFIG}"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
+            gettext git libncurses-dev libssl-dev python3-distutils rsync unzip \
+            zlib1g-dev file wget curl
+
+      - name: Update and install required feeds
+        run: |
+          ./scripts/feeds update packages luci
+          ./scripts/feeds install -p luci -d y luci luci-app-ttyd
+          ./scripts/feeds install -p packages -d m \
+            libev lm-sensors wsdd2 libpam libtirpc pciids pciutils liblzma \
+            libnetsnmp usbutils bc jq lua-cjson glib2 libgpiod grep wget-ssl
+          ./scripts/feeds install -p luci -d m \
+            luci-app-ksmbd luci-app-samba4 luci-lua-runtime luci-compat luci-proto-qmi
+
+      - name: Prepare XR30 NAND configuration
+        run: |
+          cp "${DEVICE_CONFIG}" .config
+          rc=0
+          make defconfig || rc=$?
+          echo "make defconfig rc=$rc"
+          test "$rc" -eq 0 || test "$rc" -eq 1
+
+          device_count="$(grep -Ec '^CONFIG_TARGET_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config || true)"
+          echo "selected device count=$device_count"
+          test "$device_count" -eq 1
+
+          keys=(
+            'CONFIG_TARGET_mediatek=y'
+            'CONFIG_TARGET_mediatek_filogic=y'
+            'CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-nand=y'
+            'CONFIG_MTK_CONNINFRA_APSOC=y'
+            'CONFIG_MTK_CONNINFRA_APSOC_MT7981=y'
+            'CONFIG_PACKAGE_kmod-mt_wifi=y'
+            'CONFIG_PACKAGE_kmod-conninfra=y'
+            'CONFIG_PACKAGE_kmod-usb3=y'
+            'CONFIG_PACKAGE_kmod-warp=y'
+            'CONFIG_PACKAGE_kmod-mediatek_hnat=y'
+            'CONFIG_PACKAGE_wireless-regdb=y'
+            'CONFIG_PACKAGE_wifi-scripts=y'
+            'CONFIG_PACKAGE_mtwifi-cfg=y'
+            'CONFIG_PACKAGE_luci-app-mtwifi-cfg=y'
+            'CONFIG_MTK_MT_WIFI=m'
+            'CONFIG_MTK_MT_AP_SUPPORT=m'
+            'CONFIG_MTK_WIFI_MODE_AP=m'
+            'CONFIG_MTK_FIRST_IF_MT7981=y'
+            'CONFIG_MTK_FIRST_IF_EEPROM_FLASH=y'
+            'CONFIG_MTK_FIRST_IF_IPAILNA=y'
+            'CONFIG_MTK_RT_FIRST_CARD_EEPROM="flash"'
+            'CONFIG_MTK_RT_FIRST_IF_RF_OFFSET=0xc0000'
+            'CONFIG_MTK_MT7981_NEW_FW=y'
+            'CONFIG_MTK_WIFI_FW_BIN_LOAD=y'
+            'CONFIG_MTK_WPA3_SUPPORT=y'
+            'CONFIG_MTK_OWE_SUPPORT=y'
+            'CONFIG_MTK_DOT11K_RRM_SUPPORT=y'
+            'CONFIG_MTK_DOT11R_FT_SUPPORT=y'
+            'CONFIG_MTK_MGMT_TXPWR_CTRL=y'
+            'CONFIG_MTK_FAST_NAT_SUPPORT=y'
+            'CONFIG_MTK_WLAN_HOOK=y'
+            'CONFIG_MTK_WHNAT_SUPPORT=m'
+            'CONFIG_MTK_WARP_V2=y'
+            'CONFIG_WARP_VERSION=2'
+            'CONFIG_WARP_CHIPSET="mt7981"'
+            'CONFIG_WED_HW_RRO_SUPPORT=y'
+          )
+
+          missing=0
+          for key in "${keys[@]}"; do
+            grep -Fxq "$key" .config || { echo "MISSING: $key"; missing=1; }
+          done
+          test "$missing" -eq 0
+          echo "Critical configuration validation passed."
+
+      - name: Download package dependencies
+        run: |
+          make download -j"$(nproc)" || make download -j2
+
+      - name: Compile firmware
+        run: |
+          if ! make -j"$(nproc)"; then
+            echo "Parallel build failed; retrying with verbose single-thread output."
+            make -j1 V=s
+          fi
+
+      - name: Collect firmware files
+        run: |
+          mkdir -p output
+          find bin/targets/mediatek/filogic \
+            -maxdepth 1 -type f -name '*cmcc_xr30-nand*' \
+            ! -name '*.buildinfo' ! -name '*.manifest' ! -name '*.json' \
+            -exec cp -v {} output/ \;
+
+          test -n "$(find output -maxdepth 1 -type f -print -quit)"
+          (cd output && sha256sum -- * > SHA256SUMS)
+          ls -lh output
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cmcc-xr30-nand-${{ github.run_number }}
+          path: output/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub release
+        if: inputs.create_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cmcc-xr30-nand-${{ github.run_number }}
+          name: CMCC XR30 NAND ${{ github.run_number }}
+          body: |
+            Firmware for CMCC XR30 NAND (U-Boot mod), built from `${{ github.sha }}`.
+            Verify SHA256SUMS before flashing.
+          files: output/*
