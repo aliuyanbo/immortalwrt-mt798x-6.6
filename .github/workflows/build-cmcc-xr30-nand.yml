@@ -55,8 +55,12 @@ jobs:
       - name: Update and install required feeds
         run: |
           ./scripts/feeds update packages luci
-          ./scripts/feeds install -p luci luci
-          ./scripts/feeds install -p luci luci-app-ttyd
+          ./scripts/feeds install -p luci -d y luci luci-app-ttyd
+          ./scripts/feeds install -p packages -d m \
+            libev lm-sensors wsdd2 libpam libtirpc pciids pciutils liblzma \
+            libnetsnmp usbutils bc jq lua-cjson glib2 libgpiod grep wget-ssl
+          ./scripts/feeds install -p luci -d m \
+            luci-app-ksmbd luci-app-samba4 luci-lua-runtime luci-compat luci-proto-qmi
 
       - name: Prepare XR30 NAND configuration
         run: |
