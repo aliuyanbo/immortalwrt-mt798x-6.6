@@ -21,7 +21,7 @@ concurrency:
 
 env:
   TZ: Asia/Shanghai
-  BASE_CONFIG: defconfig/mt7981-ax3000.config
+
   DEVICE_CONFIG: configs/cmcc-xr30-nand.config
 
 permissions:
@@ -41,13 +41,7 @@ jobs:
 
       - name: Verify build configuration
         run: |
-          test -f "${BASE_CONFIG}"
           test -f "${DEVICE_CONFIG}"
-          grep -Fxq "CONFIG_TARGET_mediatek=y" "${BASE_CONFIG}"
-          grep -Fxq "CONFIG_MTK_CHIP_MT7981=y" "${BASE_CONFIG}"
-          grep -Fxq "CONFIG_MTK_CONNINFRA_APSOC=y" "${BASE_CONFIG}"
-          grep -Fxq "CONFIG_MTK_CONNINFRA_APSOC_MT7981=y" "${BASE_CONFIG}"
-          grep -Fxq "CONFIG_PACKAGE_kmod-mt_wifi=y" "${BASE_CONFIG}"
           grep -Fxq "CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_cmcc_xr30-nand=y" "${DEVICE_CONFIG}"
 
       - name: Install build dependencies
@@ -65,8 +59,7 @@ jobs:
 
       - name: Prepare XR30 NAND configuration
         run: |
-          sed -E '/^(CONFIG_TARGET_DEVICE_|CONFIG_TARGET_mediatek_mt7981=)/d' "${BASE_CONFIG}" > .config
-          cat "${DEVICE_CONFIG}" >> .config
+          cp "${DEVICE_CONFIG}" .config
           make defconfig
 
           test "$(grep -Ec '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config)" -eq 1
