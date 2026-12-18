@@ -21,6 +21,7 @@ concurrency:
 
 env:
   TZ: Asia/Shanghai
+  CCACHE_MAXSIZE: 5G
 
   DEVICE_CONFIG: configs/cmcc-xr30-nand.config
 
@@ -38,6 +39,33 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Create cache directories
+        run: mkdir -p dl .ccache staging_dir build_dir
+
+      - name: Cache OpenWrt downloads
+        uses: actions/cache@v4
+        with:
+          path: dl
+          key: ubuntu-22.04-openwrt-dl-v1
+
+      - name: Cache cross toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            staging_dir/toolchain-*
+            build_dir/toolchain-*
+          key: ubuntu-22.04-openwrt-toolchain-aarch64-${{ hashFiles('toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.6', 'target/linux/generic/config-6.6') }}
+          restore-keys: |
+            ubuntu-22.04-openwrt-toolchain-aarch64-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ubuntu-22.04-openwrt-ccache-aarch64-${{ hashFiles('configs/cmcc-xr30-nand.config') }}-${{ github.sha }}
+          restore-keys: |
+            ubuntu-22.04-openwrt-ccache-aarch64-
 
       - name: Verify build configuration
         run: |
@@ -75,6 +103,7 @@ jobs:
           test "$device_count" -eq 1
 
           keys=(
+            'CONFIG_CCACHE=y'
             'CONFIG_TARGET_mediatek=y'
             'CONFIG_TARGET_mediatek_filogic=y'
             'CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-nand=y'
