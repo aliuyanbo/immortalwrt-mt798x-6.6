@@ -42,7 +42,7 @@ jobs:
       - name: Verify build configuration
         run: |
           test -f "${DEVICE_CONFIG}"
-          grep -Fxq "CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_cmcc_xr30-nand=y" "${DEVICE_CONFIG}"
+          grep -Fxq "CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-nand=y" "${DEVICE_CONFIG}"
 
       - name: Install build dependencies
         run: |
@@ -70,14 +70,14 @@ jobs:
           echo "make defconfig rc=$rc"
           test "$rc" -eq 0 || test "$rc" -eq 1
 
-          device_count="$(grep -Ec '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config || true)"
+          device_count="$(grep -Ec '^CONFIG_TARGET_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config || true)"
           echo "selected device count=$device_count"
           test "$device_count" -eq 1
 
           keys=(
             'CONFIG_TARGET_mediatek=y'
             'CONFIG_TARGET_mediatek_filogic=y'
-            'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_cmcc_xr30-nand=y'
+            'CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-nand=y'
             'CONFIG_MTK_CONNINFRA_APSOC=y'
             'CONFIG_MTK_CONNINFRA_APSOC_MT7981=y'
             'CONFIG_PACKAGE_kmod-mt_wifi=y'
