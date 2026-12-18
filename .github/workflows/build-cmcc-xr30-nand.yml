@@ -65,30 +65,41 @@ jobs:
       - name: Prepare XR30 NAND configuration
         run: |
           cp "${DEVICE_CONFIG}" .config
-          make defconfig || {
-            rc=$?
-            echo "make defconfig exited with $rc; validating the generated configuration before continuing."
-            test "$rc" -eq 1
-            test -s .config
-          }
+          rc=0
+          make defconfig || rc=$?
+          echo "make defconfig rc=$rc"
+          test "$rc" -eq 0 || test "$rc" -eq 1
 
-          test "$(grep -Ec '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config)" -eq 1
-          grep -Fxq 'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_cmcc_xr30-nand=y' .config
-          grep -Fxq 'CONFIG_TARGET_mediatek_filogic=y' .config
-          grep -Fxq 'CONFIG_MTK_CONNINFRA_APSOC=y' .config
-          grep -Fxq 'CONFIG_MTK_CONNINFRA_APSOC_MT7981=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_kmod-mt_wifi=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_kmod-conninfra=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_kmod-mt7981-firmware=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_mt7981-wo-firmware=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_kmod-usb3=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_kmod-warp=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_kmod-mediatek_hnat=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_wireless-regdb=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_wifi-scripts=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_mtwifi-cfg=y' .config
-          grep -Fxq 'CONFIG_PACKAGE_luci-app-mtwifi-cfg=y' .config
-          grep -Fxq 'CONFIG_MTK_MT_WIFI=m' .config
+          device_count="$(grep -Ec '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config || true)"
+          echo "selected device count=$device_count"
+          test "$device_count" -eq 1
+
+          keys=(
+            'CONFIG_TARGET_mediatek=y'
+            'CONFIG_TARGET_mediatek_filogic=y'
+            'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_cmcc_xr30-nand=y'
+            'CONFIG_MTK_CONNINFRA_APSOC=y'
+            'CONFIG_MTK_CONNINFRA_APSOC_MT7981=y'
+            'CONFIG_PACKAGE_kmod-mt_wifi=y'
+            'CONFIG_PACKAGE_kmod-conninfra=y'
+            'CONFIG_PACKAGE_kmod-mt7981-firmware=y'
+            'CONFIG_PACKAGE_mt7981-wo-firmware=y'
+            'CONFIG_PACKAGE_kmod-usb3=y'
+            'CONFIG_PACKAGE_kmod-warp=y'
+            'CONFIG_PACKAGE_kmod-mediatek_hnat=y'
+            'CONFIG_PACKAGE_wireless-regdb=y'
+            'CONFIG_PACKAGE_wifi-scripts=y'
+            'CONFIG_PACKAGE_mtwifi-cfg=y'
+            'CONFIG_PACKAGE_luci-app-mtwifi-cfg=y'
+            'CONFIG_MTK_MT_WIFI=m'
+          )
+
+          missing=0
+          for key in "${keys[@]}"; do
+            grep -Fxq "$key" .config || { echo "MISSING: $key"; missing=1; }
+          done
+          test "$missing" -eq 0
+          echo "Critical configuration validation passed."
 
       - name: Download package dependencies
         run: |
