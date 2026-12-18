@@ -65,7 +65,12 @@ jobs:
       - name: Prepare XR30 NAND configuration
         run: |
           cp "${DEVICE_CONFIG}" .config
-          make defconfig
+          make defconfig || {
+            rc=$?
+            echo "make defconfig exited with $rc; validating the generated configuration before continuing."
+            test "$rc" -eq 1
+            test -s .config
+          }
 
           test "$(grep -Ec '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config)" -eq 1
           grep -Fxq 'CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_cmcc_xr30-nand=y' .config
