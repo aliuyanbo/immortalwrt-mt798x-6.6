@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set build date
         id: build-date
@@ -51,7 +53,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: ubuntu-22.04-openwrt-dl-v1
+          key: ubuntu-22.04-openwrt-dl-v2-${{ steps.build-date.outputs.value }}-${{ github.sha }}
+          restore-keys: |
+            ubuntu-22.04-openwrt-dl-v2-
 
       - name: Cache cross toolchain
         uses: actions/cache@v4
@@ -59,9 +63,7 @@ jobs:
           path: |
             staging_dir/toolchain-*
             build_dir/toolchain-*
-          key: ubuntu-22.04-openwrt-toolchain-aarch64-${{ hashFiles('toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.6', 'target/linux/generic/config-6.6') }}
-          restore-keys: |
-            ubuntu-22.04-openwrt-toolchain-aarch64-
+          key: ubuntu-22.04-openwrt-toolchain-aarch64-${{ hashFiles('configs/cmcc-xr30-nand.config', 'config/**', 'toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.6', 'target/linux/generic/config-6.6') }}
 
       - name: Cache ccache
         uses: actions/cache@v4
@@ -87,6 +89,15 @@ jobs:
       - name: Update and install required feeds
         run: |
           ./scripts/feeds update packages luci
+          mkdir -p build-record
+          git rev-parse HEAD > build-record/source-revision.txt
+          for feed in packages luci; do
+            test -e "feeds/$feed/.git"
+            rev="$(git -C "feeds/$feed" rev-parse HEAD)"
+            echo "$feed $rev" >> build-record/feed-revisions.txt
+          done
+          ./scripts/feeds install -p packages -d m sing-box miniupnpd-nftables
+          ./scripts/feeds install -p luci -d m luci-app-homeproxy luci-app-upnp
           ./scripts/feeds install -p luci -d y luci luci-app-ttyd
           ./scripts/feeds install -p packages -d m \
             libev lm-sensors wsdd2 libpam libtirpc pciids pciutils liblzma \
@@ -97,10 +108,10 @@ jobs:
       - name: Prepare XR30 NAND configuration
         run: |
           cp "${DEVICE_CONFIG}" .config
-          rc=0
-          make defconfig || rc=$?
-          echo "make defconfig rc=$rc"
-          test "$rc" -eq 0 || test "$rc" -eq 1
+          set -eo pipefail
+          make defconfig 2>&1 | tee build-record/defconfig.log
+          cp .config build-record/resolved.config
+          ./scripts/diffconfig.sh > build-record/diffconfig.txt
 
           device_count="$(grep -Ec '^CONFIG_TARGET_mediatek_filogic_DEVICE_[a-zA-Z0-9_-]+=y$' .config || true)"
           echo "selected device count=$device_count"
@@ -113,6 +124,15 @@ jobs:
             'CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-nand=y'
             'CONFIG_MTK_CONNINFRA_APSOC=y'
             'CONFIG_MTK_CONNINFRA_APSOC_MT7981=y'
+            'CONFIG_PACKAGE_luci-app-homeproxy=y'
+            'CONFIG_PACKAGE_sing-box=y'
+            'CONFIG_PACKAGE_luci-i18n-homeproxy-zh-cn=y'
+            'CONFIG_PACKAGE_ucode-mod-digest=y'
+            'CONFIG_PACKAGE_luci-app-upnp=y'
+            'CONFIG_PACKAGE_luci-i18n-upnp-zh-cn=y'
+            'CONFIG_PACKAGE_miniupnpd-nftables=y'
+            'CONFIG_PACKAGE_dnsmasq-full=y'
+            'CONFIG_PACKAGE_kmod-nft-tproxy=y'
             'CONFIG_PACKAGE_kmod-mt_wifi=y'
             'CONFIG_PACKAGE_kmod-conninfra=y'
             'CONFIG_PACKAGE_kmod-usb3=y'
@@ -164,6 +184,41 @@ jobs:
             echo "Parallel build failed; retrying with verbose single-thread output."
             make -j1 V=s
           fi
+
+      - name: Verify XR30 sysupgrade and record package versions
+        run: |
+          target=bin/targets/mediatek/filogic
+          shopt -s nullglob
+          images=("$target"/*cmcc_xr30-nand*sysupgrade.bin)
+          test "${#images[@]}" -eq 1
+          test -s "${images[0]}"
+          manifests=("$target"/*cmcc_xr30-nand*.manifest)
+          if (( ${#manifests[@]} == 0 )); then
+            manifests=("$target"/*.manifest)
+          fi
+          test "${#manifests[@]}" -eq 1
+          test -s "${manifests[0]}"
+          cp "${manifests[0]}" build-record/firmware.manifest
+          packages=(
+            luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box ucode-mod-digest
+            luci-app-upnp luci-i18n-upnp-zh-cn miniupnpd-nftables
+            dnsmasq-full kmod-nft-tproxy kmod-mt_wifi
+          )
+          for pkg in "${packages[@]}"; do
+            awk -v p="$pkg" '$1 == p { found=1 } END { exit !found }' build-record/firmware.manifest || { echo "Missing $pkg"; exit 1; }
+          done
+          for item in "$target"/*.buildinfo "$target"/profiles.json; do
+            if [[ -f "$item" ]]; then cp "$item" build-record/; fi
+          done
+
+      - name: Upload build records separately from release images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xr30-build-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build-record/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Collect firmware files
         env:
