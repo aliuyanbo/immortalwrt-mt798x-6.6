@@ -1,4 +1,4 @@
-name: Build CMCC XR30 NAND Main
+name: Build XR30 NAND immortalwrt-master
 
 on:
   workflow_dispatch:
@@ -10,13 +10,13 @@ on:
         type: boolean
 
 concurrency:
-  group: build-cmcc-xr30-nand-master-${{ github.ref }}
+  group: build-xr30-nand-immortalwrt-master-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   TZ: Asia/Shanghai
   CCACHE_MAXSIZE: 5G
-  DEVICE_CONFIG: configs/cmcc-xr30-nand-25.12.config
+  DEVICE_CONFIG: configs/xr30-nand-immortalwrt-master.config
   UPSTREAM_REPOSITORY: https://github.com/immortalwrt/immortalwrt.git
   UPSTREAM_BRANCH: master
 
@@ -47,14 +47,14 @@ jobs:
           rm -rf /tmp/xr30-build-recipe
           mkdir -p /tmp/xr30-build-recipe
           cp "${DEVICE_CONFIG}" /tmp/xr30-build-recipe/device.config
-          cp .github/workflows/build-cmcc-xr30-nand-25.12.yml /tmp/xr30-build-recipe/
+          cp .github/workflows/build-xr30-nand-immortalwrt-master.yml /tmp/xr30-build-recipe/
           cp -a patches /tmp/xr30-build-recipe/patches
           git remote add upstream "${UPSTREAM_REPOSITORY}"
           git fetch --depth=1 upstream "${UPSTREAM_BRANCH}"
           git reset --hard FETCH_HEAD
           mkdir -p .github/workflows configs patches/openwrt-25.12
           cp /tmp/xr30-build-recipe/device.config "${DEVICE_CONFIG}"
-          cp /tmp/xr30-build-recipe/build-cmcc-xr30-nand-25.12.yml .github/workflows/
+          cp /tmp/xr30-build-recipe/build-xr30-nand-immortalwrt-master.yml .github/workflows/
           cp /tmp/xr30-build-recipe/patches/openwrt-25.12/*.patch patches/openwrt-25.12/
           git log -1 --format='%H%n%ci%n%s' > /tmp/xr30-build-recipe/upstream-revision.txt
           git apply --3way patches/openwrt-25.12/*.patch
@@ -85,7 +85,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ubuntu-24.04-immortalwrt-master-ccache-aarch64-v1-${{ hashFiles('configs/cmcc-xr30-nand-25.12.config') }}-${{ steps.build-date.outputs.value }}
+          key: ubuntu-24.04-immortalwrt-master-ccache-aarch64-v1-${{ hashFiles('configs/xr30-nand-immortalwrt-master.config') }}-${{ steps.build-date.outputs.value }}
           restore-keys: |
             ubuntu-24.04-immortalwrt-master-ccache-aarch64-v1-
 
@@ -197,7 +197,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xr30-master-build-record-${{ github.run_id }}-${{ github.run_attempt }}
+          name: xr30-immortalwrt-master-build-record-${{ github.run_id }}-${{ github.run_attempt }}
           path: build-record/
           if-no-files-found: warn
           retention-days: 30
@@ -216,7 +216,7 @@ jobs:
               *nand-bl31-uboot.fip) file_kind='nand-bl31-uboot.fip' ;;
               *) { echo "Unexpected firmware file: $file_name"; exit 1; } ;;
             esac
-            destination_name="cmcc-xr30-nand-${BUILD_DATE}-immortalwrt-master.${file_kind}"
+            destination_name="xr30-nand-${BUILD_DATE}-immortalwrt-master.${file_kind}"
             cp -v "$source_file" "output/${destination_name}"
           done < <(
             find bin/targets/mediatek/filogic -maxdepth 1 -type f \
@@ -232,7 +232,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
+          name: xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
           path: output/*
           if-no-files-found: error
           retention-days: 30
@@ -241,10 +241,10 @@ jobs:
         if: inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
-          name: CMCC XR30 NAND ${{ steps.build-date.outputs.value }} immortalwrt-master (run ${{ github.run_number }})
+          tag_name: xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
+          name: XR30 NAND ${{ steps.build-date.outputs.value }} immortalwrt-master (run ${{ github.run_number }})
           body: |
-            Firmware for CMCC XR30 NAND (RAX3000M-compatible NAND layout), built from ImmortalWrt `${{ env.UPSTREAM_BRANCH }}`.
+            XR30 NAND firmware (RAX3000M-compatible NAND layout), built from ImmortalWrt `${{ env.UPSTREAM_BRANCH }}`.
             Applied upstream commit: see build-record artifact for source and feed revisions.
             Images use XR30 white/red LED GPIO configuration. Verify `SHA256SUMS` before flashing.
           files: output/*
