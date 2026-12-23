@@ -1,4 +1,4 @@
-name: Build CMCC XR30 NAND
+name: Build XR30 NAND immortalwrt-24.10
 
 on:
   workflow_dispatch:
@@ -10,20 +10,20 @@ on:
         type: boolean
   push:
     branches:
-      - codex/build-cmcc-xr30-nand
+      - codex/build-xr30-nand-immortalwrt-24-10
     paths:
-      - '.github/workflows/build-cmcc-xr30-nand.yml'
-      - 'configs/cmcc-xr30-nand.config'
+      - '.github/workflows/build-xr30-nand-immortalwrt-24.10.yml'
+      - 'configs/xr30-nand-immortalwrt-24.10.config'
 
 concurrency:
-  group: build-cmcc-xr30-nand-${{ github.ref }}
+  group: build-xr30-nand-immortalwrt-24-10-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   TZ: Asia/Shanghai
   CCACHE_MAXSIZE: 5G
 
-  DEVICE_CONFIG: configs/cmcc-xr30-nand.config
+  DEVICE_CONFIG: configs/xr30-nand-immortalwrt-24.10.config
 
 permissions:
   contents: read
@@ -63,13 +63,13 @@ jobs:
           path: |
             staging_dir/toolchain-*
             build_dir/toolchain-*
-          key: ubuntu-22.04-openwrt-toolchain-aarch64-${{ hashFiles('configs/cmcc-xr30-nand.config', 'config/**', 'toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.6', 'target/linux/generic/config-6.6') }}
+          key: ubuntu-22.04-openwrt-toolchain-aarch64-${{ hashFiles('configs/xr30-nand-immortalwrt-24.10.config', 'config/**', 'toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.6', 'target/linux/generic/config-6.6') }}
 
       - name: Cache ccache
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ubuntu-22.04-openwrt-ccache-aarch64-${{ hashFiles('configs/cmcc-xr30-nand.config') }}-${{ github.sha }}
+          key: ubuntu-22.04-openwrt-ccache-aarch64-${{ hashFiles('configs/xr30-nand-immortalwrt-24.10.config') }}-${{ github.sha }}
           restore-keys: |
             ubuntu-22.04-openwrt-ccache-aarch64-
 
@@ -232,9 +232,14 @@ jobs:
             extension="${file_name##*.}"
 
             if [ "$extension" != "$file_name" ]; then
-              destination_name="${base_name}-${BUILD_DATE}.${extension}"
+            case "$file_name" in
+              *sysupgrade.bin) file_kind='sysupgrade.bin' ;;
+              *factory.bin) file_kind='factory.bin' ;;
+              *) file_kind="${file_name##*-}" ;;
+            esac
+            destination_name="xr30-nand-${BUILD_DATE}-immortalwrt-24.10.${file_kind}"
             else
-              destination_name="${file_name}-${BUILD_DATE}"
+            destination_name="${file_name}-${BUILD_DATE}-immortalwrt-24.10"
             fi
 
             cp -v "$source_file" "output/${destination_name}"
@@ -250,7 +255,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
+          name: xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-24-10-${{ github.run_number }}
           path: output/*
           if-no-files-found: error
           retention-days: 30
@@ -259,9 +264,9 @@ jobs:
         if: inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
-          name: CMCC XR30 NAND ${{ steps.build-date.outputs.value }} (run ${{ github.run_number }})
+          tag_name: xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-24-10-${{ github.run_number }}
+          name: XR30 NAND ${{ steps.build-date.outputs.value }} immortalwrt-24.10 (run ${{ github.run_number }})
           body: |
-            Firmware for CMCC XR30 NAND (U-Boot mod), built from `${{ github.sha }}`.
+            XR30 NAND firmware (U-Boot mod), built from ImmortalWrt 24.10 recipe `${{ github.sha }}`.
             Verify SHA256SUMS before flashing.
           files: output/*
