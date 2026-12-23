@@ -132,6 +132,7 @@ jobs:
             'CONFIG_PACKAGE_kmod-mt7981-firmware=y'
             'CONFIG_PACKAGE_mt7981-wo-firmware=y'
             'CONFIG_PACKAGE_luci=y'
+            'CONFIG_LUCI_LANG_zh_Hans=y'
             'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y'
             'CONFIG_PACKAGE_luci-app-upnp=y'
             'CONFIG_PACKAGE_miniupnpd-nftables=y'
@@ -209,9 +210,13 @@ jobs:
           mkdir -p output
           while IFS= read -r -d '' source_file; do
             file_name="$(basename "$source_file")"
-            base_name="${file_name%.*}"
-            extension="${file_name##*.}"
-            destination_name="${base_name}-${BUILD_DATE}.${extension}"
+            case "$file_name" in
+              *sysupgrade.itb) file_kind='sysupgrade.itb' ;;
+              *nand-preloader.bin) file_kind='nand-preloader.bin' ;;
+              *nand-bl31-uboot.fip) file_kind='nand-bl31-uboot.fip' ;;
+              *) { echo "Unexpected firmware file: $file_name"; exit 1; } ;;
+            esac
+            destination_name="cmcc-xr30-nand-${BUILD_DATE}-immortalwrt-master.${file_kind}"
             cp -v "$source_file" "output/${destination_name}"
           done < <(
             find bin/targets/mediatek/filogic -maxdepth 1 -type f \
@@ -227,7 +232,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cmcc-xr30-nand-master-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
+          name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
           path: output/*
           if-no-files-found: error
           retention-days: 30
@@ -236,10 +241,10 @@ jobs:
         if: inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: cmcc-xr30-nand-master-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
-          name: CMCC XR30 NAND Main-${{ steps.build-date.outputs.value }} (run ${{ github.run_number }})
+          tag_name: cmcc-xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
+          name: CMCC XR30 NAND ${{ steps.build-date.outputs.value }} immortalwrt-master (run ${{ github.run_number }})
           body: |
             Firmware for CMCC XR30 NAND (RAX3000M-compatible NAND layout), built from ImmortalWrt `${{ env.UPSTREAM_BRANCH }}`.
-            Applied upstream commit: see `xr30-master-build-record` artifact for source and feed revisions.
+            Applied upstream commit: see build-record artifact for source and feed revisions.
             Images use XR30 white/red LED GPIO configuration. Verify `SHA256SUMS` before flashing.
           files: output/*
