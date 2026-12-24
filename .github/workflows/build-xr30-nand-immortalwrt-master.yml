@@ -106,8 +106,9 @@ jobs:
             rev="$(git -C "feeds/$feed" rev-parse HEAD)"
             echo "$feed $rev" >> build-record/feed-revisions.txt
           done
-          ./scripts/feeds install -p packages -d y miniupnpd-nftables
+          ./scripts/feeds install -p packages -d y miniupnpd-nftables sing-box
           ./scripts/feeds install -p luci -d y luci luci-i18n-base-zh-cn \
+            luci-app-homeproxy luci-i18n-homeproxy-zh-cn \
             luci-app-upnp luci-i18n-upnp-zh-cn
 
       - name: Prepare XR30 NAND configuration
@@ -127,13 +128,20 @@ jobs:
             'CONFIG_PACKAGE_f2fsck=y'
             'CONFIG_PACKAGE_mkf2fs=y'
             'CONFIG_PACKAGE_kmod-fs-f2fs=y'
+            'CONFIG_PACKAGE_kmod-fs-exfat=y'
             'CONFIG_PACKAGE_kmod-usb-storage-uas=y'
+            'CONFIG_PACKAGE_exfat-mkfs=y'
+            'CONFIG_PACKAGE_exfat-fsck=y'
             'CONFIG_PACKAGE_kmod-mt7915e=y'
             'CONFIG_PACKAGE_kmod-mt7981-firmware=y'
             'CONFIG_PACKAGE_mt7981-wo-firmware=y'
             'CONFIG_PACKAGE_luci=y'
             'CONFIG_LUCI_LANG_zh_Hans=y'
             'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y'
+            'CONFIG_PACKAGE_luci-app-homeproxy=y'
+            'CONFIG_PACKAGE_luci-i18n-homeproxy-zh-cn=y'
+            'CONFIG_PACKAGE_sing-box=y'
+            'CONFIG_PACKAGE_ucode-mod-digest=y'
             'CONFIG_PACKAGE_luci-app-upnp=y'
             'CONFIG_PACKAGE_miniupnpd-nftables=y'
             'CONFIG_PACKAGE_dnsmasq-full=y'
