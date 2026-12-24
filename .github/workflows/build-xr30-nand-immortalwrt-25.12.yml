@@ -1,0 +1,29 @@
+name: Build XR30 NAND immortalwrt-25.12
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: Create a GitHub release with firmware files
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: build-xr30-nand-immortalwrt-25.12-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build XR30 NAND from openwrt-25.12
+    uses: ./.github/workflows/build-xr30-nand-immortalwrt-master.yml
+    permissions:
+      contents: write
+    with:
+      create_release: ${{ inputs.create_release }}
+      upstream_branch: openwrt-25.12
+      device_config: configs/xr30-nand-immortalwrt-25.12.config
+      build_label: immortalwrt-25.12

@@ -1,6 +1,28 @@
 name: Build XR30 NAND immortalwrt-master
 
 on:
+  workflow_call:
+    inputs:
+      create_release:
+        description: Create a GitHub release with firmware files
+        required: false
+        default: true
+        type: boolean
+      upstream_branch:
+        description: ImmortalWrt branch to build
+        required: false
+        default: master
+        type: string
+      device_config:
+        description: Recipe repository device configuration
+        required: false
+        default: configs/xr30-nand-immortalwrt-master.config
+        type: string
+      build_label:
+        description: User-facing firmware suffix
+        required: false
+        default: immortalwrt-master
+        type: string
   workflow_dispatch:
     inputs:
       create_release:
@@ -16,9 +38,10 @@ concurrency:
 env:
   TZ: Asia/Shanghai
   CCACHE_MAXSIZE: 5G
-  DEVICE_CONFIG: configs/xr30-nand-immortalwrt-master.config
+  DEVICE_CONFIG: ${{ inputs.device_config || 'configs/xr30-nand-immortalwrt-master.config' }}
   UPSTREAM_REPOSITORY: https://github.com/immortalwrt/immortalwrt.git
-  UPSTREAM_BRANCH: master
+  UPSTREAM_BRANCH: ${{ inputs.upstream_branch || 'master' }}
+  BUILD_LABEL: ${{ inputs.build_label || 'immortalwrt-master' }}
 
 permissions:
   contents: read
@@ -67,9 +90,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: ubuntu-24.04-immortalwrt-master-dl-v1-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
+          key: ubuntu-24.04-${{ env.BUILD_LABEL }}-dl-v1-${{ steps.build-date.outputs.value }}-${{ github.run_number }}
           restore-keys: |
-            ubuntu-24.04-immortalwrt-master-dl-v1-
+            ubuntu-24.04-${{ env.BUILD_LABEL }}-dl-v1-
 
       - name: Cache cross toolchain
         uses: actions/cache@v4
@@ -77,17 +100,17 @@ jobs:
           path: |
             staging_dir/toolchain-*
             build_dir/toolchain-*
-          key: ubuntu-24.04-immortalwrt-master-toolchain-aarch64-v1-${{ hashFiles('toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.18', 'target/linux/generic/config-6.18') }}
+          key: ubuntu-24.04-${{ env.BUILD_LABEL }}-toolchain-aarch64-v1-${{ hashFiles('toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.18', 'target/linux/generic/config-6.18') }}
           restore-keys: |
-            ubuntu-24.04-immortalwrt-master-toolchain-aarch64-v1-
+            ubuntu-24.04-${{ env.BUILD_LABEL }}-toolchain-aarch64-v1-
 
       - name: Cache ccache
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ubuntu-24.04-immortalwrt-master-ccache-aarch64-v1-${{ hashFiles('configs/xr30-nand-immortalwrt-master.config') }}-${{ steps.build-date.outputs.value }}
+          key: ubuntu-24.04-${{ env.BUILD_LABEL }}-ccache-aarch64-v1-${{ hashFiles(env.DEVICE_CONFIG) }}-${{ steps.build-date.outputs.value }}
           restore-keys: |
-            ubuntu-24.04-immortalwrt-master-ccache-aarch64-v1-
+            ubuntu-24.04-${{ env.BUILD_LABEL }}-ccache-aarch64-v1-
 
       - name: Install build dependencies
         run: |
@@ -140,7 +163,7 @@ jobs:
             'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y'
             'CONFIG_PACKAGE_luci-app-homeproxy=y'
             'CONFIG_PACKAGE_luci-i18n-homeproxy-zh-cn=y'
-            'CONFIG_PACKAGE_sing-box=y'
+            'CONFIG_PACKAGE_sing-box-tiny=y'
             'CONFIG_PACKAGE_ucode-mod-digest=y'
             'CONFIG_PACKAGE_luci-app-upnp=y'
             'CONFIG_PACKAGE_miniupnpd-nftables=y'
@@ -212,7 +235,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xr30-immortalwrt-master-build-record-${{ github.run_id }}-${{ github.run_attempt }}
+          name: xr30-${{ env.BUILD_LABEL }}-build-record-${{ github.run_id }}-${{ github.run_attempt }}
           path: build-record/
           if-no-files-found: warn
           retention-days: 30
@@ -220,6 +243,7 @@ jobs:
       - name: Collect firmware files
         env:
           BUILD_DATE: ${{ steps.build-date.outputs.value }}
+          BUILD_LABEL: ${{ env.BUILD_LABEL }}
         run: |
           set -euo pipefail
           mkdir -p output
@@ -231,7 +255,7 @@ jobs:
               *nand-bl31-uboot.fip) file_kind='nand-bl31-uboot.fip' ;;
               *) { echo "Unexpected firmware file: $file_name"; exit 1; } ;;
             esac
-            destination_name="xr30-nand-${BUILD_DATE}-immortalwrt-master.${file_kind}"
+            destination_name="xr30-nand-${BUILD_DATE}-${BUILD_LABEL}.${file_kind}"
             cp -v "$source_file" "output/${destination_name}"
           done < <(
             find bin/targets/mediatek/filogic -maxdepth 1 -type f \
@@ -247,7 +271,7 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
+          name: xr30-nand-${{ steps.build-date.outputs.value }}-${{ env.BUILD_LABEL }}-${{ github.run_number }}
           path: output/*
           if-no-files-found: error
           retention-days: 30
@@ -256,8 +280,8 @@ jobs:
         if: inputs.create_release == true
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: xr30-nand-${{ steps.build-date.outputs.value }}-immortalwrt-master-${{ github.run_number }}
-          name: XR30 NAND ${{ steps.build-date.outputs.value }} immortalwrt-master (run ${{ github.run_number }})
+          tag_name: xr30-nand-${{ steps.build-date.outputs.value }}-${{ env.BUILD_LABEL }}-${{ github.run_number }}
+          name: XR30 NAND ${{ steps.build-date.outputs.value }} ${{ env.BUILD_LABEL }} (run ${{ github.run_number }})
           body: |
             XR30 NAND firmware (RAX3000M-compatible NAND layout), built from ImmortalWrt `${{ env.UPSTREAM_BRANCH }}`.
             Applied upstream commit: see build-record artifact for source and feed revisions.
