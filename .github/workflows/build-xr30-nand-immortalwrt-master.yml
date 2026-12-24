@@ -185,6 +185,13 @@ jobs:
             luci
             dnsmasq-full
             ipset
+            kmod-fs-exfat
+            exfat-mkfs
+            exfat-fsck
+            luci-app-homeproxy
+            luci-i18n-homeproxy-zh-cn
+            sing-box-tiny
+            ucode-mod-digest
             kmod-mt7915e
             kmod-mt7981-firmware
             mt7981-wo-firmware
