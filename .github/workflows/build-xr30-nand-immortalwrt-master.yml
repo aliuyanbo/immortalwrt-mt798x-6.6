@@ -100,7 +100,7 @@ jobs:
           path: |
             staging_dir/toolchain-*
             build_dir/toolchain-*
-          key: ubuntu-24.04-${{ env.BUILD_LABEL }}-toolchain-aarch64-v1-${{ hashFiles('toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.18', 'target/linux/generic/config-6.18') }}
+          key: ubuntu-24.04-${{ env.BUILD_LABEL }}-toolchain-aarch64-v1-${{ hashFiles('toolchain/**', 'rules.mk', 'include/toolchain*.mk', 'target/linux/mediatek/Makefile', 'target/linux/mediatek/filogic/config-6.*', 'target/linux/generic/config-6.*') }}
           restore-keys: |
             ubuntu-24.04-${{ env.BUILD_LABEL }}-toolchain-aarch64-v1-
 
@@ -154,6 +154,7 @@ jobs:
             'CONFIG_PACKAGE_mkf2fs=y'
             'CONFIG_PACKAGE_kmod-fs-f2fs=y'
             'CONFIG_PACKAGE_kmod-fs-exfat=y'
+            'CONFIG_PACKAGE_kmod-fs-ext4=y'
             'CONFIG_PACKAGE_kmod-fs-ntfs3=y'
             'CONFIG_PACKAGE_kmod-usb3=y'
             'CONFIG_PACKAGE_kmod-usb-storage-uas=y'
@@ -215,6 +216,7 @@ jobs:
             dnsmasq-full
             ipset
             kmod-fs-exfat
+            kmod-fs-ext4
             kmod-fs-ntfs3
             exfat-mkfs
             exfat-fsck

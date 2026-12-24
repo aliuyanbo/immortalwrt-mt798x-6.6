@@ -207,6 +207,7 @@ jobs:
             luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box-tiny ucode-mod-digest
             luci-app-ksmbd luci-i18n-ksmbd-zh-cn ksmbd-server kmod-fs-ksmbd wsdd2
             kmod-fs-ntfs3
+            kmod-fs-ext4
             luci-app-upnp luci-i18n-upnp-zh-cn miniupnpd-nftables
             dnsmasq-full kmod-nft-tproxy kmod-mt_wifi
           )
