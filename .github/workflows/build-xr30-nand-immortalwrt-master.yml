@@ -32,7 +32,7 @@ on:
         type: boolean
 
 concurrency:
-  group: build-xr30-nand-${{ inputs.build_label || 'immortalwrt-master' }}-${{ github.ref }}
+  group: build-xr30-nand-${{ inputs.build_label || 'immortalwrt-master' }}-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
