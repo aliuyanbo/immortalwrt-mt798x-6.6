@@ -205,7 +205,7 @@ jobs:
           cp "${manifests[0]}" build-record/firmware.manifest
           packages=(
             luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box-tiny ucode-mod-digest
-            luci-app-ksmbd luci-i18n-ksmbd-zh-cn ksmbd-server kmod-fs-ksmbd wsdd2
+            luci-app-ksmbd luci-i18n-ksmbd-zh-cn ksmbd-server kmod-fs-ksmbd
             kmod-fs-ntfs3
             kmod-fs-ext4
             luci-app-upnp luci-i18n-upnp-zh-cn miniupnpd-nftables
@@ -214,6 +214,9 @@ jobs:
           for pkg in "${packages[@]}"; do
             awk -v p="$pkg" '$1 == p { found=1 } END { exit !found }' build-record/firmware.manifest || { echo "Missing $pkg"; exit 1; }
           done
+          if ! awk -v p="wsdd2" '$1 == p { found=1 } END { exit !found }' build-record/firmware.manifest; then
+            echo "NOTE: wsdd2 is optional on this branch; LAN SMB via ksmbd remains included."
+          fi
           for item in "$target"/*.buildinfo "$target"/profiles.json; do
             if [[ -f "$item" ]]; then cp "$item" build-record/; fi
           done

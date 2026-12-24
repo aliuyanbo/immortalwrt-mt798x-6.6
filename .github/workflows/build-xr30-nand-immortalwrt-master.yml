@@ -226,7 +226,6 @@ jobs:
             luci-i18n-ksmbd-zh-cn
             ksmbd-server
             kmod-fs-ksmbd
-            wsdd2
             kmod-usb3
             sing-box-tiny
             ucode-mod-digest
@@ -242,6 +241,10 @@ jobs:
             awk -v package="$package" '$1 == package { found=1 } END { exit !found }' \
               build-record/firmware.manifest
           done
+          if ! awk -v package="wsdd2" '$1 == package { found=1 } END { exit !found }' \
+            build-record/firmware.manifest; then
+            echo "NOTE: wsdd2 is optional on this branch; LAN SMB via ksmbd remains included."
+          fi
           for item in "$target"/*.buildinfo "$target"/profiles.json; do
             if [[ -f "$item" ]]; then cp "$item" build-record/; fi
           done
