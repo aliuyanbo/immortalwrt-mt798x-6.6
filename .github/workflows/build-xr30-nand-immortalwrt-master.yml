@@ -129,7 +129,8 @@ jobs:
             rev="$(git -C "feeds/$feed" rev-parse HEAD)"
             echo "$feed $rev" >> build-record/feed-revisions.txt
           done
-          ./scripts/feeds install -p packages -d y miniupnpd-nftables sing-box
+          ./scripts/feeds install -p packages -d y miniupnpd-nftables sing-box \
+            exfat-mkfs exfat-fsck
           ./scripts/feeds install -p luci -d y luci luci-i18n-base-zh-cn \
             luci-app-homeproxy luci-i18n-homeproxy-zh-cn \
             luci-app-upnp luci-i18n-upnp-zh-cn
