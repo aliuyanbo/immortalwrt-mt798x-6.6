@@ -1,0 +1,34 @@
+.github/workflows/build-xr30-nand-immortalwrt-master.yml
+  s_dd5034e7b2d1ba::t_9af87e003a00e7 132,135,157,168-169,218,223-227
+  s_dd5034e7b2d1ba::t_a4e6100ec0d8fd 158,228
+configs/xr30-nand-immortalwrt-25.12.config
+  s_dd5034e7b2d1ba::t_6d29d91f83b935 12,25-26
+  s_dd5034e7b2d1ba::t_a4e6100ec0d8fd 14
+configs/xr30-nand-immortalwrt-master.config
+  s_dd5034e7b2d1ba::t_6d29d91f83b935 12,25-26
+  s_dd5034e7b2d1ba::t_a4e6100ec0d8fd 14
+.github/workflows/build-xr30-nand-immortalwrt-24.10.yml
+  s_dd5034e7b2d1ba::t_9af87e003a00e7 99,106-107,129,131-133,208-209
+  s_dd5034e7b2d1ba::t_19b7c93c9f398d 207
+configs/xr30-nand-immortalwrt-24.10.config
+  s_dd5034e7b2d1ba::t_e53cee1d579b68 163-168,170-172,235-236,238-239
+  s_dd5034e7b2d1ba::t_a4e6100ec0d8fd 203
+  s_dd5034e7b2d1ba::t_11fa19e1322cbe 241-245
+  s_dd5034e7b2d1ba::t_19b7c93c9f398d 233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f1b90aa653f69c1a612ca596252061fc9d2534c",
+  "prompts": {},
+  "sessions": {
+    "s_dd5034e7b2d1ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286b3-8188-7e71-b44a-ea279476d096",
+        "model": "glm-5.3-flash"
+      },
+      "human_author": "liuyanbo <liuyanbo@jtexpress.com>"
+    }
+  }
+}
