@@ -1,0 +1,21 @@
+.github/workflows/build-xr30-nand-immortalwrt-24.10.yml
+  s_dd5034e7b2d1ba::t_3a07dbea3cae6e 208,217-219
+.github/workflows/build-xr30-nand-immortalwrt-master.yml
+  s_dd5034e7b2d1ba::t_3a07dbea3cae6e 244-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92060fb700cdbbada881985121f5cb6eba2f45aa",
+  "prompts": {},
+  "sessions": {
+    "s_dd5034e7b2d1ba": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a286b3-8188-7e71-b44a-ea279476d096",
+        "model": "glm-5.3-flash"
+      },
+      "human_author": "liuyanbo <liuyanbo@jtexpress.com>"
+    }
+  }
+}
