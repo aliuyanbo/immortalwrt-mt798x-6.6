@@ -96,14 +96,15 @@ jobs:
             rev="$(git -C "feeds/$feed" rev-parse HEAD)"
             echo "$feed $rev" >> build-record/feed-revisions.txt
           done
-          ./scripts/feeds install -p packages -d m sing-box miniupnpd-nftables
+          ./scripts/feeds install -p packages -d m sing-box-tiny miniupnpd-nftables
           ./scripts/feeds install -p luci -d m luci-app-homeproxy luci-app-upnp
           ./scripts/feeds install -p luci -d y luci luci-app-ttyd
           ./scripts/feeds install -p packages -d m \
             libev lm-sensors wsdd2 libpam libtirpc pciids pciutils liblzma \
             libnetsnmp usbutils bc jq lua-cjson glib2 libgpiod grep wget-ssl
           ./scripts/feeds install -p luci -d m \
-            luci-app-ksmbd luci-app-samba4 luci-lua-runtime luci-compat luci-proto-qmi
+            luci-app-ksmbd luci-i18n-ksmbd-zh-cn luci-app-samba4 \
+            luci-lua-runtime luci-compat luci-proto-qmi
 
       - name: Prepare XR30 NAND configuration
         run: |
@@ -125,8 +126,11 @@ jobs:
             'CONFIG_MTK_CONNINFRA_APSOC=y'
             'CONFIG_MTK_CONNINFRA_APSOC_MT7981=y'
             'CONFIG_PACKAGE_luci-app-homeproxy=y'
-            'CONFIG_PACKAGE_sing-box=y'
+            'CONFIG_PACKAGE_sing-box-tiny=y'
             'CONFIG_PACKAGE_luci-i18n-homeproxy-zh-cn=y'
+            'CONFIG_PACKAGE_luci-app-ksmbd=y'
+            'CONFIG_PACKAGE_luci-i18n-ksmbd-zh-cn=y'
+            'CONFIG_PACKAGE_kmod-fs-ntfs3=y'
             'CONFIG_PACKAGE_ucode-mod-digest=y'
             'CONFIG_PACKAGE_luci-app-upnp=y'
             'CONFIG_PACKAGE_luci-i18n-upnp-zh-cn=y'
@@ -200,7 +204,9 @@ jobs:
           test -s "${manifests[0]}"
           cp "${manifests[0]}" build-record/firmware.manifest
           packages=(
-            luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box ucode-mod-digest
+            luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box-tiny ucode-mod-digest
+            luci-app-ksmbd luci-i18n-ksmbd-zh-cn ksmbd-server kmod-fs-ksmbd wsdd2
+            kmod-fs-ntfs3
             luci-app-upnp luci-i18n-upnp-zh-cn miniupnpd-nftables
             dnsmasq-full kmod-nft-tproxy kmod-mt_wifi
           )
