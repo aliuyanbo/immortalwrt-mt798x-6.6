@@ -1,4 +1,4 @@
-name: Build XR30 NAND immortalwrt-master
+name: Build XR30 NAND reusable
 
 on:
   workflow_call:
@@ -11,37 +11,30 @@ on:
       upstream_branch:
         description: ImmortalWrt branch to build
         required: false
-        default: master
+        default: openwrt-25.12
         type: string
       device_config:
         description: Recipe repository device configuration
         required: false
-        default: configs/xr30-nand-immortalwrt-master.config
+        default: configs/xr30-nand-immortalwrt-25.12.config
         type: string
       build_label:
         description: User-facing firmware suffix
         required: false
-        default: immortalwrt-master
+        default: immortalwrt-25.12
         type: string
-  workflow_dispatch:
-    inputs:
-      create_release:
-        description: Create a GitHub release with firmware files
-        required: false
-        default: true
-        type: boolean
 
 concurrency:
-  group: build-xr30-nand-${{ inputs.build_label || 'immortalwrt-master' }}-${{ github.workflow }}-${{ github.ref }}
+  group: build-xr30-nand-${{ inputs.build_label || 'immortalwrt-25.12' }}-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   TZ: Asia/Shanghai
   CCACHE_MAXSIZE: 5G
-  DEVICE_CONFIG: ${{ inputs.device_config || 'configs/xr30-nand-immortalwrt-master.config' }}
+  DEVICE_CONFIG: ${{ inputs.device_config || 'configs/xr30-nand-immortalwrt-25.12.config' }}
   UPSTREAM_REPOSITORY: https://github.com/immortalwrt/immortalwrt.git
-  UPSTREAM_BRANCH: ${{ inputs.upstream_branch || 'master' }}
-  BUILD_LABEL: ${{ inputs.build_label || 'immortalwrt-master' }}
+  UPSTREAM_BRANCH: ${{ inputs.upstream_branch || 'openwrt-25.12' }}
+  BUILD_LABEL: ${{ inputs.build_label || 'immortalwrt-25.12' }}
 
 permissions:
   contents: read
@@ -70,14 +63,14 @@ jobs:
           rm -rf /tmp/xr30-build-recipe
           mkdir -p /tmp/xr30-build-recipe
           cp "${DEVICE_CONFIG}" /tmp/xr30-build-recipe/device.config
-          cp .github/workflows/build-xr30-nand-immortalwrt-master.yml /tmp/xr30-build-recipe/
+          cp .github/workflows/build-xr30-nand-immortalwrt-reusable.yml /tmp/xr30-build-recipe/
           cp -a patches /tmp/xr30-build-recipe/patches
           git remote add upstream "${UPSTREAM_REPOSITORY}"
           git fetch --depth=1 upstream "${UPSTREAM_BRANCH}"
           git reset --hard FETCH_HEAD
           mkdir -p .github/workflows configs patches/openwrt-25.12
           cp /tmp/xr30-build-recipe/device.config "${DEVICE_CONFIG}"
-          cp /tmp/xr30-build-recipe/build-xr30-nand-immortalwrt-master.yml .github/workflows/
+          cp /tmp/xr30-build-recipe/build-xr30-nand-immortalwrt-reusable.yml .github/workflows/
           cp /tmp/xr30-build-recipe/patches/openwrt-25.12/*.patch patches/openwrt-25.12/
           git log -1 --format='%H%n%ci%n%s' > /tmp/xr30-build-recipe/upstream-revision.txt
           git apply --3way patches/openwrt-25.12/*.patch
@@ -132,6 +125,7 @@ jobs:
           ./scripts/feeds install -p packages -d y miniupnpd-nftables sing-box-tiny \
             exfat-mkfs exfat-fsck
           ./scripts/feeds install -p luci -d y luci luci-i18n-base-zh-cn \
+            luci-app-filemanager luci-i18n-filemanager-zh-cn \
             luci-app-ksmbd luci-i18n-ksmbd-zh-cn \
             luci-app-homeproxy luci-i18n-homeproxy-zh-cn \
             luci-app-upnp luci-i18n-upnp-zh-cn
@@ -166,6 +160,8 @@ jobs:
             'CONFIG_PACKAGE_luci=y'
             'CONFIG_LUCI_LANG_zh_Hans=y'
             'CONFIG_PACKAGE_luci-i18n-base-zh-cn=y'
+            'CONFIG_PACKAGE_luci-app-filemanager=y'
+            'CONFIG_PACKAGE_luci-i18n-filemanager-zh-cn=y'
             'CONFIG_PACKAGE_luci-app-ksmbd=y'
             'CONFIG_PACKAGE_luci-i18n-ksmbd-zh-cn=y'
             'CONFIG_PACKAGE_luci-app-homeproxy=y'
@@ -220,6 +216,8 @@ jobs:
             kmod-fs-ntfs3
             exfat-mkfs
             exfat-fsck
+            luci-app-filemanager
+            luci-i18n-filemanager-zh-cn
             luci-app-homeproxy
             luci-i18n-homeproxy-zh-cn
             luci-app-ksmbd

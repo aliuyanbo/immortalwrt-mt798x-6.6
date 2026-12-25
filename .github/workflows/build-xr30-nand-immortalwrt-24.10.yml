@@ -97,7 +97,9 @@ jobs:
             echo "$feed $rev" >> build-record/feed-revisions.txt
           done
           ./scripts/feeds install -p packages -d m sing-box-tiny miniupnpd-nftables
-          ./scripts/feeds install -p luci -d m luci-app-homeproxy luci-app-upnp
+          ./scripts/feeds install -p luci -d m luci-app-filemanager \
+            luci-i18n-filemanager-zh-cn \
+            luci-app-homeproxy luci-app-upnp
           ./scripts/feeds install -p luci -d y luci luci-app-ttyd
           ./scripts/feeds install -p packages -d m \
             libev lm-sensors wsdd2 libpam libtirpc pciids pciutils liblzma \
@@ -126,6 +128,8 @@ jobs:
             'CONFIG_MTK_CONNINFRA_APSOC=y'
             'CONFIG_MTK_CONNINFRA_APSOC_MT7981=y'
             'CONFIG_PACKAGE_luci-app-homeproxy=y'
+            'CONFIG_PACKAGE_luci-app-filemanager=y'
+            'CONFIG_PACKAGE_luci-i18n-filemanager-zh-cn=y'
             'CONFIG_PACKAGE_sing-box-tiny=y'
             'CONFIG_PACKAGE_luci-i18n-homeproxy-zh-cn=y'
             'CONFIG_PACKAGE_luci-app-ksmbd=y'
@@ -205,6 +209,8 @@ jobs:
           cp "${manifests[0]}" build-record/firmware.manifest
           packages=(
             luci-app-homeproxy luci-i18n-homeproxy-zh-cn sing-box-tiny ucode-mod-digest
+            luci-app-filemanager
+            luci-i18n-filemanager-zh-cn
             luci-app-ksmbd luci-i18n-ksmbd-zh-cn ksmbd-server kmod-fs-ksmbd
             kmod-fs-ntfs3
             kmod-fs-ext4

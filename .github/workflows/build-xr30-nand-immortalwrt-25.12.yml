@@ -19,7 +19,7 @@ permissions:
 jobs:
   build:
     name: Build XR30 NAND from openwrt-25.12
-    uses: ./.github/workflows/build-xr30-nand-immortalwrt-master.yml
+    uses: ./.github/workflows/build-xr30-nand-immortalwrt-reusable.yml
     permissions:
       contents: write
     with:
