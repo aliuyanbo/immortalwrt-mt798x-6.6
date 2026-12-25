@@ -1,0 +1,230 @@
+diff --git a/target/linux/mediatek/dts/mt7981b-cmcc-xr30-nand.dts b/target/linux/mediatek/dts/mt7981b-cmcc-xr30-nand.dts
+new file mode 100644
+index 0000000..0dd2d75
+--- /dev/null
++++ b/target/linux/mediatek/dts/mt7981b-cmcc-xr30-nand.dts
+@@ -0,0 +1,156 @@
++// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
++/*
++ * Copyright (C) 2023 Tianling Shen <cnsztl@immortalwrt.org>
++ */
++
++/dts-v1/;
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/input/input.h>
++#include <dt-bindings/leds/common.h>
++
++#include "mt7981b.dtsi"
++
++/ {
++	model = "CMCC XR30 NAND";
++	compatible = "cmcc,xr30-nand", "mediatek,mt7981";
++
++	aliases {
++		led-boot = &red_led;
++		led-failsafe = &red_led;
++		led-running = &white_led;
++		led-upgrade = &red_led;
++		serial0 = &uart0;
++	};
++
++	chosen: chosen {
++		bootargs-override = "root=/dev/fit0 rootwait";
++		stdout-path = "serial0:115200n8";
++	};
++
++	memory@40000000 {
++		reg = <0 0x40000000 0 0x20000000>;
++		device_type = "memory";
++	};
++
++	gpio-keys {
++		compatible = "gpio-keys";
++
++		button-reset {
++			label = "reset";
++			linux,code = <KEY_RESTART>;
++			gpios = <&pio 1 GPIO_ACTIVE_LOW>;
++		};
++
++		button-mesh {
++			label = "mesh";
++			linux,code = <BTN_9>;
++			linux,input-type = <EV_SW>;
++			gpios = <&pio 0 GPIO_ACTIVE_LOW>;
++		};
++	};
++
++	gpio-leds {
++		compatible = "gpio-leds";
++
++		white_led: led-0 {
++			function = LED_FUNCTION_STATUS;
++			color = <LED_COLOR_ID_WHITE>;
++			gpios = <&pio 34 GPIO_ACTIVE_LOW>;
++		};
++
++		red_led: led-1 {
++			function = LED_FUNCTION_STATUS;
++			color = <LED_COLOR_ID_RED>;
++			gpios = <&pio 35 GPIO_ACTIVE_LOW>;
++		};
++	};
++};
++
++&eth {
++	status = "okay";
++
++	gmac0: mac@0 {
++		compatible = "mediatek,eth-mac";
++		reg = <0>;
++		phy-mode = "2500base-x";
++
++		fixed-link {
++			speed = <2500>;
++			full-duplex;
++			pause;
++		};
++	};
++
++	gmac1: mac@1 {
++		compatible = "mediatek,eth-mac";
++		reg = <1>;
++		phy-mode = "gmii";
++		phy-handle = <&int_gbe_phy>;
++	};
++};
++
++&mdio_bus {
++	switch: switch@1f {
++		compatible = "mediatek,mt7531";
++		reg = <31>;
++		reset-gpios = <&pio 39 GPIO_ACTIVE_HIGH>;
++		interrupt-controller;
++		#interrupt-cells = <1>;
++		interrupt-parent = <&pio>;
++		interrupts = <38 IRQ_TYPE_LEVEL_HIGH>;
++	};
++};
++
++&switch {
++	ports {
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		port@0 {
++			reg = <0>;
++			label = "lan3";
++		};
++
++		port@1 {
++			reg = <1>;
++			label = "lan2";
++		};
++
++		port@2 {
++			reg = <2>;
++			label = "lan1";
++		};
++
++		port@6 {
++			reg = <6>;
++			ethernet = <&gmac0>;
++			phy-mode = "2500base-x";
++
++			fixed-link {
++				speed = <2500>;
++				full-duplex;
++				pause;
++			};
++		};
++	};
++};
++
++&uart0 {
++	status = "okay";
++};
++
++&usb_phy {
++	status = "okay";
++};
++
++&watchdog {
++	status = "okay";
++};
++
++&wifi {
++	status = "okay";
++};
++
++&xhci {
++	status = "okay";
++};
+diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+index 16b54ae..4dd2f41 100644
+--- a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
++++ b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
+@@ -12,6 +12,7 @@ mediatek_setup_interfaces()
+ 	buffalo,wsr-6000ax8|\
+ 	cmcc,rax3000m|\
+ 	cmcc,rax3000me|\
++	cmcc,xr30-nand|\
+ 	h3c,magic-nx30-pro|\
+ 	imou,hx21|\
+ 	konka,komi-a31|\
+@@ -258,6 +259,11 @@ mediatek_setup_macs()
+ 	local label_mac=""
+ 
+ 	case $board in
++	cmcc,xr30-nand)
++		wan_mac=$(get_mac_binary factory 0x2a)
++		lan_mac=$(get_mac_binary factory 0x24)
++		label_mac=$lan_mac
++		;;
+ 	airpi,ap3000m)
+ 		base_mac=$(macaddr_generate_from_mmc_cid mmcblk0)
+ 		lan_mac="$base_mac"
+diff --git a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
+index c85d118..f790321 100644
+--- a/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
++++ b/target/linux/mediatek/filogic/base-files/lib/upgrade/platform.sh
+@@ -124,6 +124,7 @@ platform_do_upgrade() {
+ 	cmcc,a10-ubootmod|\
+ 	cmcc,rax3000m|\
+ 	cmcc,rax3000me|\
++	cmcc,xr30-nand|\
+ 	comfast,cf-wr632ax-ubi|\
+ 	comfast,cf-wr632ax-ubootmod|\
+ 	creatlentem,clt-r30b1-ubi|\
+@@ -373,6 +374,7 @@ platform_check_image() {
+ 	cmcc,a10-ubootmod|\
+ 	cmcc,rax3000m|\
+ 	cmcc,rax3000me|\
++	cmcc,xr30-nand|\
+ 	comfast,cf-wr632ax-ubi|\
+ 	comfast,cf-wr632ax-ubootmod|\
+ 	creatlentem,clt-r30b1-ubi|\
+@@ -480,6 +482,7 @@ platform_copy_config() {
+ 	bananapi,bpi-r4-lite|\
+ 	cmcc,rax3000m|\
+ 	cmcc,rax3000me|\
++	cmcc,xr30-nand|\
+ 	gatonetworks,gdsp|\
+ 	mediatek,mt7988a-rfb)
+ 		if [ "$CI_METHOD" = "emmc" ]; then
+diff --git a/target/linux/mediatek/image/filogic.mk b/target/linux/mediatek/image/filogic.mk
+index 42bc1a7..08a83e2 100644
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -979,8 +979,9 @@ endef
+ 
+ define Device/cmcc_rax3000m
+   DEVICE_VENDOR := CMCC
+-  DEVICE_MODEL := RAX3000M
+-  DEVICE_DTS := mt7981b-cmcc-rax3000m
++  DEVICE_MODEL := XR30 NAND
++  DEVICE_DTS := mt7981b-cmcc-xr30-nand
++  SUPPORTED_DEVICES := cmcc,xr30-nand
+   $(call Device/cmcc_rax3000m_common)
+   ARTIFACTS += emmc-preloader.bin emmc-bl31-uboot.fip \
+ 	nand-preloader.bin nand-bl31-uboot.fip
