@@ -1,0 +1,13 @@
+diff --git a/package/mtk/applications/datconf/Makefile b/package/mtk/applications/datconf/Makefile
+index 5e39b35..d888fa1 100644
+--- a/package/mtk/applications/datconf/Makefile
++++ b/package/mtk/applications/datconf/Makefile
+@@ -10,6 +10,8 @@ include $(TOPDIR)/rules.mk
+ PKG_NAME:=datconf
+ PKG_REVISION:=6bb733f7
+ PKG_SOURCE:=$(PKG_NAME)-$(PKG_REVISION).tar.bz2
++PKG_SOURCE_URL:=https://raw.githubusercontent.com/hanwckf/immortalwrt-mt798x/ec1e64bfe4f24198553f53689239d03f9d701ec0/dl
++PKG_HASH:=c1632b1950407e731c8a36b14d50d6e04bed7e7218938283e06e16ac9050d20b
+ PKG_RELEASE:=1
+ PKG_USE_NINJA:=0
+ 
