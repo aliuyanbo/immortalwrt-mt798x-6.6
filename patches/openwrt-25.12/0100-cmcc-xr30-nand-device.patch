@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..0dd2d75
 --- /dev/null
 +++ b/target/linux/mediatek/dts/mt7981b-cmcc-xr30-nand.dts
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,258 @@
 +// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
 +/*
 + * Copyright (C) 2023 Tianling Shen <cnsztl@immortalwrt.org>
@@ -14,7 +14,7 @@ index 0000000..0dd2d75
 +#include <dt-bindings/input/input.h>
 +#include <dt-bindings/leds/common.h>
 +
-+#include "mt7981b.dtsi"
++#include "mt7981.dtsi"
 +
 +/ {
 +	model = "CMCC XR30 NAND";
@@ -31,6 +31,7 @@ index 0000000..0dd2d75
 +	chosen: chosen {
 +		bootargs-override = "root=/dev/fit0 rootwait";
 +		stdout-path = "serial0:115200n8";
++		rootdisk = <&ubi_volume_fit>;
 +	};
 +
 +	memory@40000000 {
@@ -159,6 +160,107 @@ index 0000000..0dd2d75
 +
 +&xhci {
 +	status = "okay";
++};
++
++&pio {
++	spi0_flash_pins: spi0-pins {
++		mux {
++			function = "spi";
++			groups = "spi0", "spi0_wp_hold";
++		};
++
++		conf-pu {
++			pins = "SPI0_CS", "SPI0_HOLD", "SPI0_WP";
++			drive-strength = <8>;
++			bias-disable;
++		};
++
++		conf-pd {
++			pins = "SPI0_CLK", "SPI0_MOSI", "SPI0_MISO";
++			drive-strength = <8>;
++			bias-disable;
++		};
++	};
++};
++
++&spi0 {
++	pinctrl-names = "default";
++	pinctrl-0 = <&spi0_flash_pins>;
++	status = "okay";
++
++	spi_nand: flash@0 {
++		compatible = "spi-nand";
++		#address-cells = <1>;
++		#size-cells = <1>;
++		reg = <0>;
++
++		spi-max-frequency = <52000000>;
++		spi-tx-bus-width = <4>;
++		spi-rx-bus-width = <4>;
++
++		partitions {
++			compatible = "fixed-partitions";
++			#address-cells = <1>;
++			#size-cells = <1>;
++
++			partition@0 {
++				label = "bl2";
++				reg = <0x0 0x100000>;
++				read-only;
++			};
++
++			partition@100000 {
++				label = "u-boot-env";
++				reg = <0x100000 0x80000>;
++			};
++
++			partition@180000 {
++				label = "factory";
++				reg = <0x180000 0x200000>;
++				read-only;
++
++				nvmem-layout {
++					compatible = "fixed-layout";
++					#address-cells = <1>;
++					#size-cells = <1>;
++
++					eeprom_factory_0: eeprom@0 {
++						reg = <0x0 0x1000>;
++					};
++
++					macaddr_factory_24: macaddr@24 {
++						compatible = "mac-base";
++						reg = <0x24 0x6>;
++						#nvmem-cell-cells = <1>;
++					};
++
++					macaddr_factory_2a: macaddr@2a {
++						compatible = "mac-base";
++						reg = <0x2a 0x6>;
++						#nvmem-cell-cells = <1>;
++					};
++				};
++			};
++
++			partition@380000 {
++				label = "fip";
++				reg = <0x380000 0x200000>;
++				read-only;
++			};
++
++			partition@580000 {
++				compatible = "linux,ubi";
++				label = "ubi";
++				reg = <0x580000 0x0>;
++
++				volumes {
++					ubi_volume_fit: ubi-volume-fit {
++						volname = "fit";
++					};
++				};
++			};
++		};
++	};
 +};
 diff --git a/target/linux/mediatek/filogic/base-files/etc/board.d/02_network b/target/linux/mediatek/filogic/base-files/etc/board.d/02_network
 index 16b54ae..4dd2f41 100644
